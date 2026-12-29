@@ -432,13 +432,13 @@ function sendState(){const pack=f=>F.map(k=>typeof f[k]=='number'?Math.round(f[k
 room.presence({vs:opp,st:{n:++seq,s:state,m:map,c:[P.k,E.k],r:round,t:timer,i:intro,o:over,g:msg,p:[pack(P),pack(E)],sh:shots.map(q=>[Math.round(q.x),q.d,q.big?1:0,q.o==P?0:1]),fx:fxQ.splice(0)}})}
 function applyState(s){if(!CHARS[s.c?.[0]]||!CHARS[s.c?.[1]]||!MAPS[s.m])return;
 if(s.c[0]!=P.k||s.c[1]!=E.k||s.m!=map){map=s.m;applyMap(map);setup(s.c[0],s.c[1])}
-[P,E].forEach((f,j)=>{const d=s.p[j];F.forEach((k,i)=>f[k]=d[i]);if(!POSE[f.tgt])f.tgt='idle';if(d[F.length]&&!f.planted&&f.rig[0].w)plant(f);else if(!d[F.length]&&f.planted){scene.remove(f.planted);f.planted=null}});
+[P,E].forEach((f,j)=>{const d=s.p[j],ox=f.x,oy=f.y;F.forEach((k,i)=>f[k]=d[i]);f.nx=f.x;f.ny=f.y;if(Math.abs(f.nx-ox)<160&&Math.abs(f.ny-oy)<160){f.x=ox;f.y=oy}if(!POSE[f.tgt])f.tgt='idle';if(d[F.length]&&!f.planted&&f.rig[0].w)plant(f);else if(!d[F.length]&&f.planted){scene.remove(f.planted);f.planted=null}});
 round=s.r;timer=s.t;intro=s.i;over=s.o;msg=s.g;
 if(shots.length!=s.sh.length){shots.forEach(q=>scene.remove(q.s));shots=s.sh.map(q=>mkShot(q[3]?E:P))}
 s.sh.forEach((q,i)=>Object.assign(shots[i],{x:q[0],d:q[1],big:q[2]}));
 for(const e of s.fx)e[0]?snd(e[1],e[2],e[3]):spark(e[1],e[2],e[3],Math.min(e[4],30));
 if(s.s!=hostS){hostS=s.s;if(s.s=='play')play();else if(s.s=='over')result()}}
-function guestStep(){if(newSt){const q=newSt;newSt=null;applyState(q)}if(state!='play')return;tickParts();for(const q of shots)q.x+=q.d*(q.big?12:9);lerpPoses()}
+function guestStep(){if(newSt){const q=newSt;newSt=null;applyState(q)}if(state!='play')return;tickParts();for(const q of shots)q.x+=q.d*(q.big?12:9);lerpPoses();for(const f of[P,E])if(f.nx!==undefined){f.x+=(f.nx-f.x)*.3;f.y+=(f.ny-f.y)*.45}}
 function remoteInput(){const d=oppD||{},h=Array.isArray(d.h)?d.h:[],i={left:h.includes('left'),right:h.includes('right'),down:h.includes('down'),block:h.includes('block'),hit:{}};
 for(const k in d.n||{})if(d.n[k]!==rseen[k]){rseen[k]=d.n[k];rbuf[k]=10}for(const k in rbuf)if(rbuf[k]>0){i.hit[k]=1;rbuf[k]--}return i}
 const note=t=>{const e=document.getElementById('lb');if(e)e.textContent=t};
