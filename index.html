@@ -66,19 +66,46 @@ h2{font-size:22px;font-style:italic;letter-spacing:.1em;color:var(--hot)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-const NET=(()=>{const id=Math.random().toString(36).slice(2,10),others={};let cl,topic,mine={},fx=[],last=0,timer,cb=()=>{};
+// Bağlantı: oyun verisi WebRTC ile doğrudan iki cihaz arasında gider. MQTT sadece buluşma için (ve WebRTC kurulamazsa yedek olarak) kullanılır.
+const NET=(()=>{const id=Math.random().toString(36).slice(2,10),others={},links={},seen={};let cl,topic,mine={},fx=[],last=0,timer,seq=0,cb=()=>{};
 const peers=()=>[{peer:id,sameTab:true,presence:mine},...Object.entries(others).map(([peer,o])=>({peer,sameTab:false,presence:o.p}))];
 const emit=()=>cb({peers:peers()});
-function send(){clearTimeout(timer);timer=null;last=Date.now();if(!cl||!cl.connected)return;
-const p=mine.st?{...mine,st:{...mine.st,fx:fx.splice(0)}}:mine;cl.publish(topic,JSON.stringify({id,p}))}
-setInterval(()=>{let gone=false;for(const k in others)if(Date.now()-others[k].t>6000){delete others[k];gone=true}send();if(gone)emit()},1000);
+const isOpen=l=>l&&l.dc.readyState==='open';
+const healthy=k=>isOpen(links[k])&&Date.now()-links[k].t<1500;
+function recv(d){if(d.id===id||!d.p||d.q<=seen[d.id])return false;seen[d.id]=d.q;others[d.id]={p:d.p,t:Date.now()};emit();return true}
+function send(){clearTimeout(timer);timer=null;last=Date.now();
+const p=mine.st?{...mine,st:{...mine.st,fx:fx.splice(0)}}:mine,msg=JSON.stringify({id,q:++seq,p}),keys=Object.keys(others);
+for(const k of keys)if(isOpen(links[k]))try{links[k].dc.send(msg)}catch(e){}
+if((!keys.length||!keys.every(healthy))&&cl&&cl.connected)cl.publish(topic,msg)}
+function drop(k){const l=links[k];if(l){delete links[k];l.pc.close()}}
+function link(k){drop(k);if(!window.RTCPeerConnection)return null;
+const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
+// sırasız ve tekrarsız kanal: geciken paket yenilerini bekletmez
+const dc=pc.createDataChannel('oyun',{negotiated:true,id:0,ordered:false,maxRetransmits:0}),l=links[k]={pc,dc,t:0,made:Date.now()};
+dc.onmessage=e=>{if(links[k]!==l)return;try{l.t=Date.now();recv(JSON.parse(e.data))}catch(x){}};
+return l}
+function ready(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();
+pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')res()};setTimeout(res,2000)})}
+async function signal(k,l,offer){try{const pc=l.pc;
+await pc.setLocalDescription(offer?await pc.createOffer():await pc.createAnswer());await ready(pc);
+if(links[k]===l&&cl)cl.publish(topic,JSON.stringify({id,to:k,sig:pc.localDescription}))}catch(e){}}
+async function onSignal(k,sig){try{if(sig.type==='offer'){const l=link(k);if(!l)return;await l.pc.setRemoteDescription(sig);await signal(k,l,false)}
+else if(links[k])await links[k].pc.setRemoteDescription(sig)}catch(e){}}
+// teklifi iki taraftan sadece biri yapar; 8 sn içinde bağlanamazsa yeniden dener
+function tryLink(k){const l=links[k];if(id>k||l&&(isOpen(l)&&l.pc.connectionState!=='failed'||Date.now()-l.made<8000))return;
+const n=link(k);if(n)signal(k,n,true)}
+setInterval(()=>{let gone=false;for(const k in others)if(Date.now()-others[k].t>6000){delete others[k];drop(k);gone=true}
+for(const k in others)tryLink(k);send();if(gone)emit()},1000);
+// sırasız kanalda paket kaybolabilir, bu yüzden misafirin tuş durumu sık sık tekrar gönderilir
+setInterval(()=>{if(mine.in&&Object.keys(others).some(k=>isOpen(links[k])))send()},50);
 return{peers,onPeers(f){cb=f},
 presence(o){Object.assign(mine,o);if(o.st&&o.st.fx)fx.push(...o.st.fx);if(o.st===null)fx=[];
 const wait=33-(Date.now()-last);if(wait<=0)send();else if(!timer)timer=setTimeout(send,wait)},
-join(code,ok){if(cl)cl.end(true);for(const k in others)delete others[k];topic='korarena-v1/'+code;
+join(code,ok){if(cl)cl.end(true);for(const k in links)drop(k);for(const k in others)delete others[k];topic='korarena-v2/'+code;
 const c=cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt');let first=true;
 c.on('connect',()=>c.subscribe(topic,()=>{if(c===cl&&first){first=false;ok()}}));
-c.on('message',(t,m)=>{if(c!==cl)return;try{const d=JSON.parse(m);if(d.id===id||!d.p)return;others[d.id]={p:d.p,t:Date.now()};emit()}catch(e){}})}}})();
+c.on('message',(t,m)=>{if(c!==cl)return;try{const d=JSON.parse(m);if(d.id===id)return;
+if(d.sig){if(d.to===id)onSignal(d.id,d.sig)}else if(recv(d))tryLink(d.id)}catch(e){}})}}})();
 const cv=document.getElementById('c'),menu=document.getElementById('m'),info=document.getElementById('t'),sb=document.querySelector('[data-k=super]');
 // Yeni karakterler buraya eklenir
 const CHARS={
