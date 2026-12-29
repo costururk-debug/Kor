@@ -72,7 +72,13 @@ const peers=()=>[{peer:id,sameTab:true,presence:mine},...Object.entries(others).
 const emit=()=>cb({peers:peers()});
 const isOpen=l=>l&&l.dc.readyState==='open';
 const healthy=k=>isOpen(links[k])&&Date.now()-links[k].t<1500;
-function recv(d){if(d.id===id||!d.p||d.q<=seen[d.id])return false;seen[d.id]=d.q;others[d.id]={p:d.p,t:Date.now()};emit();return true}
+// bağlantı göstergesi: yol ve son 1 saniyede iki paket arasındaki en uzun bekleme
+let gap=0,prev=0;const tag=document.createElement('div');
+tag.style.cssText='position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:99;font:12px monospace;color:#fff;background:#0009;padding:2px 6px;pointer-events:none;display:none';
+document.body.appendChild(tag);
+setInterval(()=>{const k=Object.keys(others);tag.style.display=k.length?'block':'none';
+tag.textContent=(k.every(healthy)?'DOĞRUDAN':'YEDEK SUNUCU')+' | en uzun bekleme '+Math.round(Math.max(gap,prev?Date.now()-prev:0))+' ms';gap=0},1000);
+function recv(d){if(d.id===id||!d.p||d.q<=seen[d.id])return false;const now=Date.now();if(prev)gap=Math.max(gap,now-prev);prev=now;seen[d.id]=d.q;others[d.id]={p:d.p,t:Date.now()};emit();return true}
 function send(){clearTimeout(timer);timer=null;last=Date.now();
 const p=mine.st?{...mine,st:{...mine.st,fx:fx.splice(0)}}:mine,msg=JSON.stringify({id,q:++seq,p}),keys=Object.keys(others);
 for(const k of keys)if(isOpen(links[k]))try{links[k].dc.send(msg)}catch(e){}
@@ -101,7 +107,7 @@ setInterval(()=>{if(mine.in&&Object.keys(others).some(k=>isOpen(links[k])))send(
 return{peers,onPeers(f){cb=f},
 presence(o){Object.assign(mine,o);if(o.st&&o.st.fx)fx.push(...o.st.fx);if(o.st===null)fx=[];
 const wait=33-(Date.now()-last);if(wait<=0)send();else if(!timer)timer=setTimeout(send,wait)},
-join(code,ok){if(cl)cl.end(true);for(const k in links)drop(k);for(const k in others)delete others[k];topic='korarena-v2/'+code;
+join(code,ok){prev=0;if(cl)cl.end(true);for(const k in links)drop(k);for(const k in others)delete others[k];topic='korarena-v2/'+code;
 const c=cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt');let first=true;
 c.on('connect',()=>c.subscribe(topic,()=>{if(c===cl&&first){first=false;ok()}}));
 c.on('message',(t,m)=>{if(c!==cl)return;try{const d=JSON.parse(m);if(d.id===id)return;
