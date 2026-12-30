@@ -71,18 +71,18 @@ const NET=(()=>{const id=Math.random().toString(36).slice(2,10),others={},links=
 const peers=()=>[{peer:id,sameTab:true,presence:mine},...Object.entries(others).map(([peer,o])=>({peer,sameTab:false,presence:o.p}))];
 const emit=()=>cb({peers:peers()});
 const isOpen=l=>l&&l.dc.readyState==='open';
-const healthy=k=>isOpen(links[k])&&Date.now()-links[k].t<1500;
+const healthy=(k,ms=300)=>isOpen(links[k])&&Date.now()-links[k].t<ms;
 // bağlantı göstergesi: yol ve son 1 saniyede iki paket arasındaki en uzun bekleme
 let gap=0,prev=0;const tag=document.createElement('div');
 tag.style.cssText='position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:99;font:12px monospace;color:#fff;background:#0009;padding:2px 6px;pointer-events:none;display:none';
 document.body.appendChild(tag);
 setInterval(()=>{const k=Object.keys(others);tag.style.display=k.length?'block':'none';
-tag.textContent=(k.every(healthy)?'DOĞRUDAN':'YEDEK SUNUCU')+' | en uzun bekleme '+Math.round(Math.max(gap,prev?Date.now()-prev:0))+' ms';gap=0},1000);
-function recv(d){if(d.id===id||!d.p||d.q<=seen[d.id])return false;const now=Date.now();if(prev)gap=Math.max(gap,now-prev);prev=now;seen[d.id]=d.q;others[d.id]={p:d.p,t:Date.now()};emit();return true}
+tag.textContent=(k.every(x=>healthy(x,1500))?'DOĞRUDAN':'YEDEK SUNUCU')+' | en uzun bekleme '+Math.round(Math.max(gap,prev?Date.now()-prev:0))+' ms';gap=0},1000);
+function recv(d){if(d.id===id||!d.p||d.q<=seen[d.id])return false;const now=Date.now();if(prev)gap=Math.max(gap,now-prev);prev=now;seen[d.id]=d.q;others[d.id]={p:d.p,t:Date.now(),since:others[d.id]?.since||Date.now()};emit();return true}
 function send(){clearTimeout(timer);timer=null;last=Date.now();
 const p=mine.st?{...mine,st:{...mine.st,fx:fx.splice(0)}}:mine,msg=JSON.stringify({id,q:++seq,p}),keys=Object.keys(others);
 for(const k of keys)if(isOpen(links[k]))try{links[k].dc.send(msg)}catch(e){}
-if((!keys.length||!keys.every(healthy))&&cl&&cl.connected)cl.publish(topic,msg)}
+if((!keys.length||!keys.every(x=>healthy(x)))&&cl&&cl.connected)cl.publish(topic,msg)}
 function drop(k){const l=links[k];if(l){delete links[k];l.pc.close()}}
 function link(k){drop(k);if(!window.RTCPeerConnection)return null;
 const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
@@ -104,7 +104,8 @@ setInterval(()=>{let gone=false;for(const k in others)if(Date.now()-others[k].t>
 for(const k in others)tryLink(k);send();if(gone)emit()},1000);
 // sırasız kanalda paket kaybolabilir, bu yüzden misafirin tuş durumu sık sık tekrar gönderilir
 setInterval(()=>{if(mine.in&&Object.keys(others).some(k=>isOpen(links[k])))send()},50);
-return{peers,onPeers(f){cb=f},
+// doğrudan bağlantı hazır mı? 8 sn içinde kurulamazsa yedek sunucuyla devam edilir
+return{peers,ready:k=>!!others[k]&&(healthy(k,1500)||Date.now()-others[k].since>8000),onPeers(f){cb=f},
 presence(o){Object.assign(mine,o);if(o.st&&o.st.fx)fx.push(...o.st.fx);if(o.st===null)fx=[];
 const wait=33-(Date.now()-last);if(wait<=0)send();else if(!timer)timer=setTimeout(send,wait)},
 join(code,ok){prev=0;if(cl)cl.end(true);for(const k in links)drop(k);for(const k in others)delete others[k];topic='korarena-v2/'+code;
@@ -145,7 +146,7 @@ air:{p:'airkick',a:4,b:22,end:26,r:104,d:4,h:'mid'},
 fire:{p:'cast',a:16,b:20,end:36},
 super:{p:'punch',a:18,b:50,end:68,r:115,d:7,h:'mid'}};
 let room=null,net=null,opp=null,oppD=null,seq=0,lastN=-1,hostS='',newSt=null,fxQ=[],cnt={},rbuf={},rseen={};
-let round=1,timer=3600,intro=0,over=0,win=null,msg='',frame=0,freeze=0,slow=0,shake=0,diff=1,state='home',ac,buf={},aiT=0,plan='come',fresh=false,P,E,shots=[],parts=[],CW,CH,DPR,camX=0,camD=900;
+let round=1,timer=5400,intro=0,over=0,win=null,msg='',frame=0,freeze=0,slow=0,shake=0,diff=1,state='home',ac,buf={},aiT=0,plan='come',fresh=false,P,E,shots=[],parts=[],CW,CH,DPR,camX=0,camD=900;
 const held={},rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,t,k)=>a.map((v,i)=>v+(t[i]-v)*k);
 const STANDS={alaz:{name:'KOR DEVİ',col:'#ff7a1a'},kul:{name:'AYAZ RUHU',col:'#57c8ff'}};
 const SKIN=['#d29470','#a9745a','#eec19c'];
@@ -271,7 +272,7 @@ for(const[a,b,z,off,dx,m]of r.blades){vb.set(p[b*2]-p[a*2],p[a*2+1]-p[b*2+1],0).
 function size(){CW=cv.clientWidth;CH=cv.clientHeight;DPR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(DPR);R.setSize(CW,CH,false);cam.aspect=CW/CH;cam.updateProjectionMatrix();hx.canvas.width=CW*DPR;hx.canvas.height=CH*DPR}
 function mk(k,face,alt){const d=CHARS[k],c=alt?{...d,suit:d.trim,trim:d.suit}:d;return{k,c,face,power:1,en:100,wins:0,rig:[rig(k,0,c),rig(k,1,c)]}}
 function reset(f,px){scene.remove(f.planted);Object.assign(f,{form:false,spd:1,buff:0,calm:0,deadline:0,sayT:0,planted:null,kc:0,kt:0,daze:0,dcd:0,dash:0,x:px,y:0,vx:0,vy:0,hp:100,mv:null,f:0,done:false,stun:0,down:0,launched:false,jug:0,cd:0,combo:0,dmg:0,show:0,on:false,sp:100,amp:false,amt:0,flash:0,block:false,crouch:false,tgt:'idle',pose:[...POSE.idle],sPose:[...POSE.idle]})}
-function newRound(){reset(P,300);reset(E,600);shots.forEach(s=>scene.remove(s.s));parts.forEach(p=>scene.remove(p.s));shots=[];parts=[];timer=3600;intro=90;over=freeze=slow=0;buf={}}
+function newRound(){reset(P,300);reset(E,600);shots.forEach(s=>scene.remove(s.s));parts.forEach(p=>scene.remove(p.s));shots=[];parts=[];timer=5400;intro=90;over=freeze=slow=0;buf={}}
 function setup(a=sel,b=foe){if(P)for(const f of[P,E]){scene.remove(f.planted);for(const r of f.rig)scene.remove(r.g)}P=mk(a,1);E=mk(b,-1,a==b);P.power=CHARS[a].atk;E.power=CHARS[b].atk*([.65,.9,1.15][diff]||1);round=1;newRound()}
 function snd(hz,dur,type){if(net=='host'&&fxQ.length<30)fxQ.push([1,hz,dur,type]);if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(40,t+dur);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
 function spark(x,y,c,n){if(net=='host'&&fxQ.length<30)fxQ.push([0,Math.round(x),Math.round(y),c,n]);for(let k=0;k<n;k++)parts.push({s:mesh(BOX,basic(c),scene,x-450,-y,(rnd()-.5)*30,3+rnd()*5),vx:(rnd()-.5)*13,vy:(rnd()-.4)*11,vz:(rnd()-.5)*10,l:18+rnd()*14})}
@@ -482,7 +483,7 @@ function onRoom(ps){const me=ps.find(q=>q.sameTab);if(!me||!net)return;
 if(net=='lobby'){const h=ps.find(q=>q.presence.st&&q.presence.vs==me.peer);
 if(h){net='guest';opp=h.peer;hostS='';cnt={};room.presence({rd:null,in:{h:[],n:{}}})}
 else{const w=ps.filter(q=>q.presence.rd).sort((a,b)=>a.presence.rd-b.presence.rd||(a.peer<b.peer?-1:1));
-if(w[1]&&w[0].sameTab){net='host';opp=w[1].peer;foe=CHARS[w[1].presence.c]?w[1].presence.c:'kul';rseen={};rbuf={};oppD=null;room.presence({rd:null,vs:opp});diff=3;setup();play();sendState()}
+if(w[1]&&w[0].sameTab){if(!room.ready(w[1].peer)){note('Bağlantı kuruluyor…');return}net='host';opp=w[1].peer;foe=CHARS[w[1].presence.c]?w[1].presence.c:'kul';rseen={};rbuf={};oppD=null;room.presence({rd:null,vs:opp});diff=3;setup();play();sendState()}
 return}}
 const o=ps.find(q=>q.peer==opp);if(!o){leave('Rakip ayrıldı.');return}
 if(net=='host')oppD=o.presence.in;else if(o.presence.st&&o.presence.st.n!==lastN){lastN=o.presence.st.n;newSt=o.presence.st}}
