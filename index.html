@@ -128,6 +128,9 @@ upper:[14,-170,8,-140,2,-92,30,-154,40,-196,-20,-118,-6,-104,22,-50,28,0,-16,-46
 sweep:[-22,-90,-20,-66,-10,-32,-8,-44,12,-50,-40,-36,-50,-2,42,-18,96,-6,-26,-36,-30,0],
 crouch:[12,-112,4,-84,-12,-42,26,-62,44,-86,-12,-58,16,-76,30,-40,32,0,-28,-18,-44,0],
 block:[-4,-156,-6,-128,-10,-84,24,-108,22,-150,8,-104,14,-140,16,-44,24,0,-28,-44,-40,0],
+parry:[-4,-156,-6,-128,-10,-84,24,-108,22,-150,8,-104,14,-140,16,-44,24,0,-28,-44,-40,0],
+guard:[-4,-156,-6,-128,-10,-84,18,-106,38,-120,8,-102,37,-105,16,-44,24,0,-28,-44,-40,0],
+cguard:[2,-108,-4,-82,-14,-42,20,-62,40,-76,10,-58,39,-61,28,-40,30,0,-30,-18,-44,0],
 cblock:[2,-108,-4,-82,-14,-42,24,-64,22,-108,8,-58,14,-96,28,-40,30,0,-30,-18,-44,0],
 jump:[8,-158,4,-130,-4,-86,26,-108,44,-128,-18,-112,6,-120,28,-70,10,-40,-14,-56,-40,-36],
 airkick:[-12,-154,-10,-126,-6,-82,8,-104,30,-120,-32,-112,-44,-130,34,-66,82,-44,-22,-52,-4,-30],
@@ -163,7 +166,7 @@ push:[-34,-154,-26,-126,-6,-88,-12,-104,6,-118,-48,-108,-56,-88,40,-92,84,-90,-1
 POSE.spread=[-2,-162,0,-132,-2,-84,36,-134,74,-128,-36,-134,-74,-128,22,-46,30,0,-24,-44,-34,0];
 POSE.daze=[14,-146,6,-122,-4,-82,16,-94,22,-66,-10,-92,-8,-62,20,-44,28,0,-24,-42,-34,0];
 POSE.face=[6,-158,2,-130,-4,-84,32,-126,16,-156,-14,-104,12,-122,22,-46,30,0,-24,-44,-36,0];
-Object.assign(MOVES,{parry:{p:'block',a:99,b:99,end:84,fix:1},maskpunch:{p:'face',a:99,b:99,end:54,fix:1},rage:{p:'hit',a:99,b:99,end:60,fix:1},oath:{p:'punch',a:99,b:99,end:75,fix:1},impale:{p:'punch',a:99,b:99,end:100,fix:1},counter:{p:'spread',a:99,b:99,end:84,fix:1},doorkick:{p:'push',a:10,b:17,end:34,r:128,d:16,flat:8,h:'mid',launch:1,far:1}});
+Object.assign(MOVES,{parry:{p:'parry',a:99,b:99,end:84,fix:1},maskpunch:{p:'face',a:99,b:99,end:54,fix:1},rage:{p:'hit',a:99,b:99,end:60,fix:1},oath:{p:'punch',a:99,b:99,end:75,fix:1},impale:{p:'punch',a:99,b:99,end:100,fix:1},counter:{p:'spread',a:99,b:99,end:84,fix:1},doorkick:{p:'push',a:10,b:17,end:34,r:128,d:16,flat:8,h:'mid',launch:1,far:1}});
 Object.assign(POSE,{dash:[34,-138,24,-114,4,-78,18,-92,4,-108,-10,-96,-36,-104,44,-44,52,-6,-22,-40,-60,-14],back:[-26,-154,-20,-126,-8,-84,12,-104,34,-118,-30,-106,-10,-116,4,-44,-2,-6,-34,-46,-52,-16]});
 Object.assign(MOVES,{barrage:{p:'cast',a:8,b:40,end:52,r:175,d:2.4,h:'mid'},smash:{p:'cast',a:16,b:22,end:42,r:185,d:6,h:'mid',launch:1}});MOVES.super.d=11;
 const hx=document.getElementById('h').getContext('2d'),gb=document.querySelector('[data-k=amp]'),rb=document.querySelector('[data-k=stand]');
@@ -224,38 +227,44 @@ if(c.hair){const hm=mat('#141c3a');mesh(new THREE.SphereGeometry(1,16,10,0,7,0,1
 for(let i=0;i<20;i++){const a=i*2.4,q=mesh(CONE,hm,hd,Math.cos(a)*11-3,14-(i%3)*3,Math.sin(a)*14,5,17,5);q.rotation.set(Math.sin(a),0,-Math.cos(a)*.9+.3)}
 for(const z of[-16,16])mesh(CONE,hm,hd,-4,-2,z,6,20,4).rotation.x=Math.PI;
 for(let i=-1;i<=1;i++)mesh(CONE,hm,hd,13,10,i*7+2,4,14,4).rotation.z=-2.1}
-let w,blade,beam,mask,aura;const hands=[],blades=[];
+let w,blade,beam,mask,aura;const hands=[],blades=[],claws=[];
 if(!ghost&&c.sword){w=new THREE.Group();w.scale.y=1.5;g.add(w)}
 if(!ghost&&c.sword){blade=mat('#dfe8f0');mesh(CYL,mat('#2a1a10'),w,0,0,0,3,18,3);mesh(BOX,trim,w,0,11,0,28,4,8);mesh(BOX,blade,w,0,54,0,10,82,3);mesh(CONE,blade,w,0,102,0,5,14,1.5);beam=mesh(CYL,glow('#ffb02a',.45),w,0,130,0,9,240,9);beam.visible=false;
 for(let i=0;i<2;i++)hands.push(mesh(SPH,glow('#ffb02a',.6),g,0,0,0,19))}
-if(!ghost&&c.mask){const st=mat('#cfd6e0'),gm=mat('#33353b'),hm=mat('#3a1457'),linen=mat('#efe6cf');
+if(!ghost&&c.mask){const st=mat('#cfd6e0'),gm=mat('#33353b'),hm=mat('#3a1457'),linen=mat('#efe6cf'),silver=mat('#eef3fb'),gold=mat('#ffd04a');
+for(const[a,b,z]of[[3,4,24],[5,6,-24]]){const m=[-1,0,1].map(k=>mesh(BLADE,st,g,0,0,0,5,1,2));claws.push({a,b,z,m})}
 for(const[a,b,z,off,dx,len]of[[7,8,21,-20,11,40],[9,10,-21,-20,11,40]])blades.push([a,b,z,off,dx,mesh(BLADE,st,g,0,0,0,6,len,2.5)]);
 for(const[a,b,z]of[[7,8,17],[7,8,26],[9,10,-17],[9,10,-26]])blades.push([a,b,z,14,0,mesh(BLADE,st,g,0,0,0,4,28,4),1]);
 mask=new THREE.Group();hd.add(mask);mesh(SPH,gm,mask,8,-1,0,13,16,15);mesh(CONE,gm,mask,25,-6,0,7,22,7).rotation.z=-Math.PI/2;
 for(const z of[-8,8]){mesh(CONE,gm,mask,0,25,z,4.5,26,4.5);mesh(BOX,basic('#ffc23a'),mask,20,3,z*.7,2,2.5,5)}
 mesh(new THREE.SphereGeometry(1,16,10,0,7,0,1.35),hm,hd,-1,2,0,18.6);
-for(let i=-2;i<=2;i++){const bx=-21+Math.abs(i),z=i*7;for(let j=0;j<14;j++)mesh(SPH,hm,hd,bx,-2-j*9,z+(j%2?1.8:-1.8),3.8,6.5,3.8).rotation.x=j%2?.45:-.45;mesh(SPH,trim,hd,bx,-129,z,3.6)}
+for(let i=-2;i<=2;i++){const bx=-21+Math.abs(i),z=i*7;for(let j=0;j<14;j++)mesh(SPH,hm,hd,bx,-2-j*9,z+(j%2?1.8:-1.8),3.8,6.5,3.8).rotation.x=j%2?.45:-.45;mesh(SPH,trim,hd,bx,-129,z,3.6);for(const[j,n]of[[2,0],[5,1],[8,0],[11,1]]){const om=(n+i+2)%2?gold:silver,y=-2-j*9;mesh(RING,om,hd,bx,y,z,4.4).rotation.x=Math.PI/2;mesh(SPH,om,hd,bx-4.6,y,z,1.7)}}
 bones.push({a:2,za:0,dy:-15,s:mesh(KILT,linen,g,0,0,0,20,40,28)},{a:2,za:0,dy:5,s:mesh(BOX,trim,g,0,0,0,33,7,48)});
 aura=mesh(SPH,glow('#ff2a3a',.16),g,0,95,0,60,115,60);aura.visible=false}
 if(ghost){for(const z of[-1,1])mesh(CONE,trim,hd,-4,24,z*13,6,32,6).rotation.x=z*.5;
 const t=mesh(CONE,suit,g,0,0,0,22,90,30);t.rotation.x=Math.PI;bones.push({a:2,za:0,dy:-50,s:t});
 for(let i=0;i<5;i++){const f=mesh(SPH,trim,g,0,0,0,15,12,12);f.visible=false;fists.push(f)}}
-if(!ghost)g.scale.set(c.bulk||1,1,c.bulk||1);g.traverse(o=>o.castShadow=!ghost);scene.add(g);if(aura)aura.castShadow=false;if(beam)beam.castShadow=false;for(const a of hands)a.castShadow=false;return{g,bones,mats,hd,fists,w,blade,beam,mask,aura,hands,blades}}
+if(!ghost)g.scale.set(c.bulk||1,1,c.bulk||1);g.traverse(o=>o.castShadow=!ghost);scene.add(g);if(aura)aura.castShadow=false;if(beam)beam.castShadow=false;for(const a of hands)a.castShadow=false;return{g,bones,mats,hd,fists,w,blade,beam,mask,aura,hands,blades,claws,open:0}}
 // kılıç savurma yönü [x,y,z,gövde dönüşü]; null: normal tutuş
 function swing(f){if(!f.c.sword)return null;const flat=a=>[Math.cos(a),.06,Math.sin(a),a*.3];
+if(!f.mv&&(f.tgt=='guard'||f.tgt=='cguard'))return[.12,1,0,0,1];
 if(f.mv=='punch')return f.f<MOVES.punch.b+4?flat((f.side?1:-1)*(1.9-3.8*clamp((f.f-3)/(MOVES.punch.b-1),0,1))):null;
 if(f.mv=='upper'){const a=-1.25+3.25*clamp((f.f-7)/9,0,1);return f.f<MOVES.upper.b+4?[Math.cos(a),Math.sin(a),0,0]:null}
 if(f.mv=='super'&&f.f>=MOVES.super.a&&f.f<MOVES.super.b)return flat(Math.sin((f.f-MOVES.super.a)*.4)*1.9);return null}
 function place(r,p,x,y,z,face,tw=0,sw=null){
 r.g.position.set(x,y,z);r.g.rotation.y=(face>0?-.3:Math.PI+.3)+tw;
-for(const b of r.bones){va.set(p[b.a*2],-p[b.a*2+1],b.za);
+const two=sw&&sw[4],hz=(i,z)=>two&&(i==4||i==6)?(i==4?10:2):z;
+for(const b of r.bones){va.set(p[b.a*2],-p[b.a*2+1],hz(b.a,b.za));
 if(b.b===undefined){b.s.position.copy(va);b.s.position.x+=b.dx||0;b.s.position.y+=b.dy||0;continue}
-vb.set(p[b.b*2],-p[b.b*2+1],b.zb).sub(va);const l=vb.length();
+vb.set(p[b.b*2],-p[b.b*2+1],hz(b.b,b.zb)).sub(va);const l=vb.length();
 b.s.position.copy(va).addScaledVector(vb,.5);b.s.quaternion.setFromUnitVectors(UP,vb.normalize());b.s.scale.set(b.r,l,b.r*b.w)}
 r.hd.position.set(p[0]+2,-p[1],0);
-if(r.w){r.w.position.set(p[8],-p[9],17);r.w.quaternion.setFromUnitVectors(UP,sw===null?vb.set(p[8]-p[6],p[7]-p[9],0).normalize():vb.set(sw[0],sw[1],sw[2]).normalize())}
-if(r.hands.length){r.hands[0].position.set(p[8],-p[9],17);r.hands[1].position.set(p[12],-p[13],-17)}
-for(const[a,b,z,off,dx,m]of r.blades){vb.set(p[b*2]-p[a*2],p[a*2+1]-p[b*2+1],0).normalize();m.position.set(p[b*2]+dx,-p[b*2+1],z).addScaledVector(vb,off);m.quaternion.setFromUnitVectors(UP,vb)}}
+if(r.w){r.w.position.set(p[8],-p[9],two?6:17);r.w.quaternion.setFromUnitVectors(UP,sw===null?vb.set(p[8]-p[6],p[7]-p[9],0).normalize():vb.set(sw[0],sw[1],sw[2]).normalize())}
+if(r.hands.length){r.hands[0].position.set(p[8],-p[9],two?10:17);r.hands[1].position.set(p[12],-p[13],two?2:-17)}
+for(const[a,b,z,off,dx,m]of r.blades){vb.set(p[b*2]-p[a*2],p[a*2+1]-p[b*2+1],0).normalize();m.position.set(p[b*2]+dx,-p[b*2+1],z).addScaledVector(vb,off);m.quaternion.setFromUnitVectors(UP,vb)}
+for(const c of r.claws){const o=r.open,ux=p[c.a*2]-p[c.b*2],uy=p[c.b*2+1]-p[c.a*2+1],l=Math.hypot(ux,uy)||1,x0=ux/l,y0=uy/l;
+c.m.forEach((m,i)=>{const t=(i-1)*.75*o;vb.set(x0*Math.cos(t)-y0*Math.sin(t),y0*Math.cos(t)+x0*Math.sin(t),Math.sign(c.z)*.6*o).normalize();const len=54*o;
+m.visible=o>.05;m.scale.set(6,len||1,2);m.position.set(p[c.b*2],-p[c.b*2+1],c.z).addScaledVector(vb,len/2);m.quaternion.setFromUnitVectors(UP,vb)})}}
 // oyun
 function size(){CW=cv.clientWidth;CH=cv.clientHeight;DPR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(DPR);R.setSize(CW,CH,false);cam.aspect=CW/CH;cam.updateProjectionMatrix();hx.canvas.width=CW*DPR;hx.canvas.height=CH*DPR}
 function mk(k,face,alt){const d=CHARS[k],c=alt?{...d,suit:d.trim,trim:d.suit}:d;return{k,c,face,power:1,en:100,wins:0,rig:[rig(k,0,c),rig(k,1,c)]}}
@@ -357,7 +366,7 @@ else if(h.fire&&!f.cd&&!air){start(f,f.c.sword?'parry':'fire');f.cd=f.c.sword?24
 else if(h.punch||h.kick)start(f,air?'air':pick(f,h,f.crouch));
 else if(air)f.tgt='jump';
 else if(h.up){f.vy=-14;f.vx=((i.right?1:0)-(i.left?1:0))*4.5;f.tgt='jump';if(f==P)buf={}}
-else if(f.block)f.tgt=f.crouch?'cblock':'block';
+else if(f.block)f.tgt=f.c.sword?(f.crouch?'cguard':'guard'):f.crouch?'cblock':'block';
 else if(f.crouch)f.tgt='crouch';
 else{const d=(i.right?1:0)-(i.left?1:0);f.x=clamp(f.x+d*f.c.speed*(d==f.face?1:.8),45,855);f.tgt=d?(frame>>3&1?'walk1':'walk2'):'idle'}}
 function ai(){const i={hit:{}};if(diff<0&&dummy<2){if(dummy)i.block=1;return i}const L=diff<0?1:diff;const d=Math.abs(P.x-E.x),to=P.x>E.x?'right':'left';
@@ -420,7 +429,8 @@ if(t)text(t,CW/2,Math.max(185,CH*.26),Math.min(46,CW/10),'#ff9a2a')}
 function draw(){
 const sup=[P,E].find(f=>(f.mv=='super'||f.mv=='impale')&&!f.f||(f.mv=='rage'||f.mv=='oath')&&f.f<40);
 for(const f of[P,E]){const[r,g]=f.rig,x=f.x-450,atk=f.mv&&f.mv!='fire';
-f.tw=(f.tw||0)+(({hookF:.7,hookB:-.7,roundF:.5,roundB:-.5}[f.tgt]||0)-(f.tw||0))*.4;const sw=swing(f);place(r,f.pose,x,6-f.y,0,f.face,f.tw+(sw?sw[3]:0),sw);
+f.tw=(f.tw||0)+(({hookF:.7,hookB:-.7,roundF:.5,roundB:-.5}[f.tgt]||0)*(f.c.mask&&f.mv=='punch'?1.9:1)-(f.tw||0))*.4;
+for(const q of f.rig)q.open+=((['punch','upper','barrage','impale'].includes(f.mv)?1:0)-q.open)*.35;const sw=swing(f);place(r,f.pose,x,6-f.y,0,f.face,f.tw+(sw?sw[3]:0),sw);
 for(const m of r.mats)m.emissive.set(f.flash?'#999999':f.form&&f.c.mask?(frame&8?'#661010':'#330808'):f.amt>40?'#554400':'#000000');
 if(r.mask)r.mask.visible=!f.form;if(r.aura)r.aura.visible=f.form;if(r.w)r.w.visible=!f.planted;for(const b of r.blades)b[5].visible=b[6]?f.mv=='kick'||f.mv=='sweep'||f.mv=='air':!!f.mv||f.form;
 if(r.blade){r.blade.emissive.set(f.buff||f.form?'#ff8a00':'#000000');r.beam.visible=f.buff>200;for(const a of r.hands)a.visible=f.form}
