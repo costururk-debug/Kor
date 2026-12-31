@@ -320,6 +320,8 @@ else if(o.launched||o.y<0){o.launched=true;o.vy=-7;o.vx=dir*1.5;o.jug++}
 else if(m.trip){o.down=40;o.stun=0}
 else o.stun=Math.max(8,24-3*f.combo);
 f.combo++;f.dmg+=d;f.show=80;
+// sonsuz kombo kırıcı: yerde 5. vuruş (yumruk/tekme) rakibi devirir, saldıranı geri iter
+if(f.combo>=5&&!m.shot&&!o.launched&&(f.mv=='punch'||f.mv=='kick')){o.stun=0;o.launched=true;o.y=Math.min(o.y,-1);o.vy=-9;o.vx=dir*4;o.jug=9;f.vx=-dir*12}
 if(f.k=='alaz'&&f.on&&f.bwin)burnBar(o,d);
 if(gs&&spiritMv(f)&&(f.mv=='barrage'||!f.landed)){f.landed=true;if(f.on)f.sp=Math.min(smax(f),f.sp+(f.mv=='smash'?1:.5)*SEC)}
 if(f.mv!='super')f.en=Math.min(300,f.en+d*5);
