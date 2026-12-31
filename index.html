@@ -110,7 +110,8 @@ for(const k in others)tryLink(k);send();if(gone)emit()},1000);
 // sırasız kanalda paket kaybolabilir, bu yüzden misafirin tuş durumu sık sık tekrar gönderilir
 setInterval(()=>{if(mine.in&&Object.keys(others).some(k=>isOpen(links[k])))send()},50);
 // doğrudan bağlantı hazır mı? 8 sn içinde kurulamazsa yedek sunucuyla devam edilir
-return{peers,ready:k=>!!others[k]&&(healthy(k,1500)||Date.now()-others[k].since>8000),onPeers(f){cb=f},
+let lan=false;
+return{peers,setLan(v){lan=v},isLan:()=>lan,ready:k=>!!others[k]&&(healthy(k,1500)||!lan&&Date.now()-others[k].since>8000),onPeers(f){cb=f},
 presence(o){Object.assign(mine,o);if(o.st&&o.st.fx)fx.push(...o.st.fx);if(o.st===null)fx=[];
 const k=Object.keys(others),wait=(k.length&&k.every(x=>healthy(x))?33:66)-(Date.now()-last);if(wait<=0)send();else if(!timer)timer=setTimeout(send,wait)},
 join(code,ok){prev=0;if(cl)cl.end(true);for(const k in links)drop(k);for(const k in others)delete others[k];topic='korarena-v2/'+code;
@@ -483,14 +484,14 @@ function guestStep(){if(newSt){const q=newSt;newSt=null;applyState(q)}if(state!=
 function remoteInput(){const d=oppD||{},h=Array.isArray(d.h)?d.h:[],i={left:h.includes('left'),right:h.includes('right'),down:h.includes('down'),block:h.includes('block'),hit:{}};
 for(const k in d.n||{})if(d.n[k]!==rseen[k]){rseen[k]=d.n[k];rbuf[k]=10}for(const k in rbuf)if(rbuf[k]>0){i.hit[k]=1;rbuf[k]--}return i}
 const note=t=>{const e=document.getElementById('lb');if(e)e.textContent=t};
-function lobby(){net='lobby';lastN=-1;setup();show('lobby','<h2>ONLINE</h2><p id="lb">İkiniz de aynı oda kodunu yazın.</p><input id="code" maxlength="12" placeholder="ODA KODU" autocomplete="off" style="font-size:20px;text-align:center;width:220px;padding:8px;-webkit-user-select:text;user-select:text"><button data-a="join" class="big">Bağlan</button>'+btn('home','Vazgeç'),'sel')}
-function connect(){const c=document.getElementById('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(!c){note('Önce bir kod yaz.');return}note('Bağlanılıyor…');room.join(c,()=>{if(net=='lobby')joinLobby()})}
+function lobby(){net='lobby';lastN=-1;setup();show('lobby','<h2>ONLINE</h2><p id="lb">İkiniz de aynı oda kodunu yazın.</p><input id="code" maxlength="12" placeholder="ODA KODU" autocomplete="off" style="font-size:20px;text-align:center;width:220px;padding:8px;-webkit-user-select:text;user-select:text"><button data-a="join" class="big">Bağlan</button><button data-a="lan" class="big">LAN (aynı Wi-Fi)</button>'+btn('home','Vazgeç'),'sel')}
+function connect(lan){const c=document.getElementById('code').value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(!c){note('Önce bir kod yaz.');return}note('Bağlanılıyor…');room.setLan(!!lan);room.join(c,()=>{if(net=='lobby')joinLobby()})}
 function joinLobby(){note('Rakip bekleniyor… Arkadaşın da aynı kodu yazsın.');room.presence({rd:Date.now(),c:sel,st:null,vs:null,in:null});onRoom(room.peers())}
-function onRoom(ps){const me=ps.find(q=>q.sameTab);if(!me||!net)return;
+function onRoom(ps){const lan=room.isLan();const me=ps.find(q=>q.sameTab);if(!me||!net)return;
 if(net=='lobby'){const h=ps.find(q=>q.presence.st&&q.presence.vs==me.peer);
 if(h){net='guest';opp=h.peer;hostS='';cnt={};room.presence({rd:null,in:{h:[],n:{}}})}
 else{const w=ps.filter(q=>q.presence.rd).sort((a,b)=>a.presence.rd-b.presence.rd||(a.peer<b.peer?-1:1));
-if(w[1]&&w[0].sameTab){if(!room.ready(w[1].peer)){note('Bağlantı kuruluyor…');return}net='host';opp=w[1].peer;foe=CHARS[w[1].presence.c]?w[1].presence.c:'golge';rseen={};rbuf={};oppD=null;room.presence({rd:null,vs:opp});diff=3;setup();play();sendState()}
+if(w[1]&&w[0].sameTab){if(!room.ready(w[1].peer)){note(lan?'Doğrudan bağlantı kuruluyor… Uzun sürerse ikiniz de aynı Wi-Fi veya hotspot’ta olun.':'Bağlantı kuruluyor…');return}net='host';opp=w[1].peer;foe=CHARS[w[1].presence.c]?w[1].presence.c:'golge';rseen={};rbuf={};oppD=null;room.presence({rd:null,vs:opp});diff=3;setup();play();sendState()}
 return}}
 const o=ps.find(q=>q.peer==opp);if(!o){leave('Rakip ayrıldı.');return}
 if(net=='host')oppD=o.presence.in;else if(o.presence.st&&o.presence.st.n!==lastN){lastN=o.presence.st.n;newSt=o.presence.st}}
@@ -518,6 +519,7 @@ else if(a=='m'){map=v;applyMap(v);maps()}
 else if(a=='mapok'){if(mode=='online')lobby();else if(mode=='train'){diff=-1;dummy=0;setup();play()}else vs()}
 else if(a=='maps')maps();
 else if(a=='join')connect();
+else if(a=='lan')connect(true);
 else if(a=='d'){diff=+v;setup();play()}
 else if(a=='again'){setup();play()}
 else if(a=='sel')select(0);
