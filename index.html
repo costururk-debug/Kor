@@ -175,6 +175,7 @@ slash:[20,-154,14,-126,-2,-84,46,-124,74,-102,14,-104,40,-106,30,-46,42,0,-24,-4
 chamber:[-6,-162,-4,-132,-2,-86,22,-110,34,-140,-24,-108,-6,-128,32,-102,18,-58,-12,-46,-14,0],
 push:[-34,-154,-26,-126,-6,-88,-12,-104,6,-118,-48,-108,-56,-88,40,-92,84,-90,-14,-46,-20,0]});
 POSE.spread=[-2,-162,0,-132,-2,-84,36,-134,74,-128,-36,-134,-74,-128,22,-46,30,0,-24,-44,-34,0];
+POSE.pat=[8,-160,4,-130,-4,-84,22,-118,42,-108,-14,-102,14,-122,22,-46,30,0,-24,-44,-36,0];
 POSE.daze=[14,-146,6,-122,-4,-82,16,-94,22,-66,-10,-92,-8,-62,20,-44,28,0,-24,-42,-34,0];
 POSE.face=[6,-158,2,-130,-4,-84,32,-126,16,-156,-14,-104,12,-122,22,-46,30,0,-24,-44,-36,0];
 Object.assign(MOVES,{parry:{p:'parry',a:99,b:99,end:84,fix:1},maskpunch:{p:'face',a:99,b:99,end:54,fix:1},rage:{p:'hit',a:99,b:99,end:60,fix:1},oath:{p:'punch',a:99,b:99,end:75,fix:1},impale:{p:'punch',a:99,b:99,end:100,fix:1},counter:{p:'spread',a:99,b:99,end:84,fix:1},doorkick:{p:'push',a:10,b:17,end:34,r:128,d:16,flat:8,h:'mid',launch:1,far:1}});
@@ -259,7 +260,7 @@ const t=mesh(CONE,suit,g,0,0,0,22,90,30);t.rotation.x=Math.PI;bones.push({a:2,za
 for(let i=0;i<5;i++){const f=mesh(SPH,trim,g,0,0,0,15,12,12);f.visible=false;fists.push(f)}}
 if(!ghost)g.scale.set(c.bulk||1,1,c.bulk||1);g.traverse(o=>o.castShadow=!ghost);scene.add(g);if(aura)aura.castShadow=false;if(beam)beam.castShadow=false;for(const a of hands)a.castShadow=false;return{g,bones,mats,hd,fists,w,blade,beam,mask,aura,hands,blades,claws,open:0}}
 // kılıç savurma yönü [x,y,z,gövde dönüşü]; null: normal tutuş
-function swing(f){if(!f.c.sword)return null;const flat=a=>[Math.cos(a),.06,Math.sin(a),a*.3];
+function swing(f0){if(!f0.c.sword)return null;const f=f0.mv=='punch'||f0.mv=='upper'?{...f0,f:f0.f*(f0.mv=='punch'?.6:.82)*(f0.spd||1)}:f0;const flat=a=>[Math.cos(a),.06,Math.sin(a),a*.3];
 if(!f.mv&&(f.tgt=='guard'||f.tgt=='cguard'))return[.12,1,0,0,1];
 if(f.mv=='punch')return f.f<MOVES.punch.b+4?flat((f.side?1:-1)*(1.9-3.8*clamp((f.f-3)/(MOVES.punch.b-1),0,1))):null;
 if(f.mv=='upper'){const a=-1.25+3.25*clamp((f.f-7)/9,0,1);return f.f<MOVES.upper.b+4?[Math.cos(a),Math.sin(a),0,0]:null}
@@ -281,7 +282,7 @@ m.visible=o>.05;m.scale.set(6,len||1,2);m.position.set(p[c.b*2],-p[c.b*2+1],c.z)
 // oyun
 function size(){CW=cv.clientWidth;CH=cv.clientHeight;DPR=Math.min(devicePixelRatio||1,2);R.setPixelRatio(DPR);R.setSize(CW,CH,false);cam.aspect=CW/CH;cam.updateProjectionMatrix();hx.canvas.width=CW*DPR;hx.canvas.height=CH*DPR}
 function mk(k,face,alt){const d=CHARS[k],c=alt?{...d,suit:d.trim,trim:d.suit}:d;return{k,c,face,power:1,en:100,wins:0,rig:[rig(k,0,c),rig(k,1,c)]}}
-function reset(f,px){scene.remove(f.planted);Object.assign(f,{form:false,spd:1,buff:0,calm:0,deadline:0,sayT:0,planted:null,kc:0,kt:0,daze:0,dcd:0,dash:0,x:px,y:0,vx:0,vy:0,hp:100,mv:null,f:0,done:false,stun:0,down:0,launched:false,jug:0,cd:0,combo:0,dmg:0,show:0,on:false,safe:0,burn:0,bwin:0,bcd:0,sp:smax(f),lock:0,wait:0,pn:0,pt:0,kn:0,ktm:0,landed:false,amp:false,amt:0,flash:0,block:false,crouch:false,tgt:'idle',pose:[...POSE.idle],sPose:[...POSE.idle]})}
+function reset(f,px){scene.remove(f.planted);Object.assign(f,{form:false,spd:1,buff:0,calm:0,deadline:0,sayT:0,bye:0,planted:null,kc:0,kt:0,daze:0,dcd:0,dash:0,x:px,y:0,vx:0,vy:0,hp:100,mv:null,f:0,done:false,stun:0,down:0,launched:false,jug:0,cd:0,combo:0,dmg:0,show:0,on:false,safe:0,burn:0,bwin:0,bcd:0,sp:smax(f),lock:0,wait:0,pn:0,pt:0,kn:0,ktm:0,landed:false,amp:false,amt:0,flash:0,block:false,crouch:false,tgt:'idle',pose:[...POSE.idle],sPose:[...POSE.idle]})}
 function newRound(){reset(P,300);reset(E,600);shots.forEach(s=>scene.remove(s.s));parts.forEach(p=>scene.remove(p.s));shots=[];parts=[];timer=5400;intro=90;over=freeze=slow=0;buf={}}
 function setup(a=sel,b=foe){if(P)for(const f of[P,E]){scene.remove(f.planted);for(const r of f.rig)scene.remove(r.g)}P=mk(a,1);E=mk(b,-1,a==b);P.power=CHARS[a].atk;E.power=CHARS[b].atk*([.65,.9,1.15][diff]||1);round=1;newRound()}
 function snd(hz,dur,type){if(net=='host'&&fxQ.length<30)fxQ.push([1,hz,dur,type]);if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(40,t+dur);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
@@ -291,12 +292,12 @@ const SEC=7.2,smax=f=>f.k=='golge'?120:100,spiritMv=f=>f.mv=='barrage'||f.mv=='s
 function chip(f,n){if(f.hp>0){f.hp=Math.max(Math.min(f.hp,1),f.hp-n);f.flash=5;spark(f.x,f.y-120,'#ff2a1a',12)}}
 function burnBar(o,d){if(o.en<100)return;o.burn+=d*5;while(o.burn>=100&&o.en>=100){o.burn-=100;o.en-=100;chip(o,10);say(o,'BAR YANDI!')}if(o.en<100)o.burn=0}
 function spent(f){if(f.burn){chip(f,f.burn/100*8);f.burn=0}}
-function spEmpty(f){f.sp=0;f.on=false;f.lock=120;f.wait=f.k=='golge'?390:0}
-// Gölge pasifi: dolu barda +%18, %20'de normal, boşa yakın -%37,5
-function spBoost(f){const x=f.sp/smax(f);return x>=.2?1+.18*(x-.2)/.8:1-.375*(.2-x)/.2}
-function start(f,n){if(f.k=='golge'){if(n=='punch'||n=='upper'){f.pn++;f.pt=60}if(n=='kick'||n=='sweep'||n=='air'){f.kn++;f.ktm=60}}f.landed=false;f.side=!f.side;if(n=='kick'||n=='sweep'||n=='air'||n=='doorkick'){f.kc=(f.kc||0)+1;f.kt=50}else f.kc=0;f.mv=n;f.f=0;f.done=f.amp=f.block=false;f.crouch=n=='sweep';if(f==P)buf={};snd(240,.05,'triangle')}
+function spEmpty(f){f.sp=0;f.on=false;f.lock=120;f.wait=f.k=='golge'?390:0;if(f.k=='golge'&&f.hp>0){f.hp=Math.min(100,f.hp+14);f.bye=100;say(f,'Dayan! Geri geleceğim...');if(spiritMv(f))f.mv=null;spark(f.x,f.y-100,'#6dff9a',18)}}
+// Gölge pasifi: ruh barı doluyken +%85, doluluk azaldıkça orantılı azalır
+function spBoost(f){const x=f.sp/smax(f);return 1+.85*x}
+function start(f,n){if(f.k=='golge'){if(n=='punch'||n=='upper'){f.pn++;f.pt=60}if(n=='kick'||n=='sweep'||n=='air'){f.kn++;f.ktm=60}}f.landed=false;f.side=!f.side;if(n=='kick'||n=='sweep'||n=='air'||n=='doorkick'){f.kc=(f.kc||0)+1;f.kt=50}else f.kc=0;f.mv=n;f.f=0;f.done=f.amp=f.block=false;f.ac=0;f.crouch=n=='sweep';if(f==P)buf={};snd(240,.05,'triangle')}
 const pick=(f,h,dn)=>h.kick?(f.c.sword?'doorkick':dn?'sweep':f.on?'smash':'kick'):(dn?'upper':f.on?'barrage':'punch');
-function amplify(f){f.en-=100;spent(f);f.amp=true;f.amt=60;freeze=10;snd(800,.35,'square');spark(f.x,f.y-120,'#ffffff',30)}
+function amplify(f){if(f==P)buf.amp=0;else if(net=='host')rbuf.amp=0;f.en-=100;spent(f);f.amp=true;f.amt=60;freeze=10;snd(800,.35,'square');spark(f.x,f.y-120,'#ffffff',30)}
 function mkShot(f){const s=new THREE.Group();if(f.c.mask)for(const y of[-14,14])mesh(BLADE,basic('#e8eef8'),s,0,y,0,6,48,2.5).rotation.z=-f.face*Math.PI/2;else mesh(SPH,basic('#ffffff'),s,0,0,0,10);mesh(SPH,glow(STANDS[f.k].col,.6),s,0,0,0,22);scene.add(s);return{x:f.x+f.face*72,d:f.face,o:f,big:f.amp,s}}
 function say(f,t){f.say=t;f.sayT=110}
 function countered(o,f){f.mv=null;f.done=false;f.dash=0;f.stun=30;o.face=f.x>o.x?1:-1;start(o,'impale');if(Math.abs(f.x-o.x)<=150){o.done=true;o.f=30}freeze=24;shake=10;spark(o.x+o.face*40,-120,'#ffe08a',30);snd(1200,.25,'square')}
@@ -316,7 +317,7 @@ const gs=f.k=='golge'&&!m.shot;if(gs&&spiritMv(f))d*=spBoost(f);else if(gs&&['pu
 if(o.block&&!o.stun&&(m.h!='low'||o.crouch)){o.hp-=d*.15;o.vx=dir*5;if(!m.shot&&(o.x<90||o.x>810))f.vx=-dir*6;spark(o.x-dir*24,-115,'#ffffff',6);freeze=Math.max(freeze,3);snd(180,.07,'square')}
 else{
 if(!o.stun&&!o.launched){f.combo=0;f.dmg=0}
-if(!m.flat)d*=Math.max(.4,1-.08*f.combo);
+if(!m.flat&&!(f.mv=='barrage'&&f.ac>1))d*=Math.max(.4,1-.08*f.combo);else if(!m.flat)d*=.65;
 o.hp-=d;o.mv=null;o.dash=0;o.block=o.crouch=false;o.flash=5;o.vx=dir*(m.d<4?1.5:4);if(!m.shot&&(o.x<90||o.x>810))f.vx=-dir*3;
 if(m.launch||last){o.launched=true;o.vy=-13;o.vx=dir*(m.far?10:1.5);o.stun=0;o.jug++}
 else if(o.launched||o.y<0){o.launched=true;o.vy=-7;o.vx=dir*1.5;o.jug++}
@@ -327,9 +328,11 @@ f.combo++;f.dmg+=d;f.show=80;
 if(f.combo>=5&&!m.shot&&!o.launched&&(f.mv=='punch'||f.mv=='kick')){o.stun=0;o.launched=true;o.y=Math.min(o.y,-1);o.vy=-9;o.vx=dir*4;o.jug=9;f.vx=-dir*12}
 if(f.k=='alaz'&&f.on&&f.bwin)burnBar(o,d);
 if(gs&&spiritMv(f)&&(f.mv=='barrage'||!f.landed)){f.landed=true;if(f.on)f.sp=Math.min(smax(f),f.sp+(f.mv=='smash'?1:.5)*SEC)}
-if(f.mv!='super')f.en=Math.min(300,f.en+d*5);
+if(f.mv!='super'&&!(f.mv=='barrage'&&f.ac>1))f.en=Math.min(300,f.en+d*5);
 if(o.on&&(o.sp-=d)<=0)spEmpty(o);
 spark(o.x-dir*12,m.h=='low'?-24:o.y-120,STANDS[f.k].col,m.d<4?5:16);freeze=Math.max(freeze,m.d<4?2:d>9?9:5);shake=Math.min(16,d*1.3);snd(d>9?110:170,.14,'sawtooth')}
+// güçlendirilmiş barajda kimse geriye kaymaz, yoksa sonraki yumruklar ıskalar
+if(f.k=='golge'&&f.mv=='barrage'&&f.ac)o.vx=f.vx=0;
 if(diff<0)o.hp=Math.max(o.hp,1);
 if(hp0>=20&&o.hp<20&&o.hp>0&&!o.form&&(o.c.mask&&rnd()<.035||o.c.sword&&rnd()<.09))transform(o,f);
 if(o.hp<=0){o.hp=0;o.launched=true;o.vy=-11;o.vx=dir*7;o.mv=null;o.on=false;slow=100}}
@@ -337,7 +340,7 @@ function strike(f,o,m,last){const d=(o.x-f.x)*f.face,a=o.launched;
 if(d<-20||d>(f.c.sword&&(f.mv=='punch'||f.mv=='upper'||f.mv=='super')?(m.r+(f.mv=='super'?0:45))*160/150:(m.r+(f.on?30:0))*(f.k=='golge'&&spiritMv(f)?1.18:1))||o.down||o.safe||o.hp<=0||a&&o.jug>6||Math.abs(o.y-f.y)>(a?190:90)||!a&&(m.h=='high'&&o.crouch||m.h=='low'&&o.y<-20))return;
 f.done=true;hurt(o,f,m.d*f.power*(f.amp?1.4:1),m,f.face,last)}
 function act(f,o,i){
-if(f.cd)f.cd--;if(f.dcd)f.dcd--;if(f.daze)f.daze--;if(f.kt&&!--f.kt)f.kc=0;if(f.buff)f.buff--;if(f.sayT)f.sayT--;
+if(f.cd)f.cd--;if(f.dcd)f.dcd--;if(f.daze)f.daze--;if(f.kt&&!--f.kt)f.kc=0;if(f.buff)f.buff--;if(f.sayT)f.sayT--;if(f.bye)f.bye--;
 if(f.form&&f.c.mask&&f.hp>0&&++f.calm>=120){f.calm=0;f.hp=Math.min(100,f.hp+8);spark(f.x,-60,'#6dff9a',14)}
 if(f.deadline&&!over&&o.hp>0&&!--f.deadline){if(diff<0){f.form=false;f.spd=1;scene.remove(f.planted);f.planted=null}else{f.hp=0;f.mv=null;f.launched=true;f.y=-1;f.vy=-10;slow=100;say(f,'...')}}
 if(f.flash)f.flash--;if(f.amt)f.amt--;if(f.show)f.show--;
@@ -355,9 +358,9 @@ if(h.kick&&f.c.mk&&f.kc>=f.c.mk)h.kick=0;
 if(f.k=='golge')h.fire=0;
 if(f.k=='golge'){const ph=air||!f.on||i.down;if(ph&&f.pn>=4)h.punch=0;if(ph&&f.kn>=3)h.kick=0}
 if(h.stand&&(!f.mv||f.done)&&(f.on||(f.k=='golge'?!f.wait:f.sp>30))&&!f.c.solo&&!(f.on&&f.k=='golge')){f.on=!f.on;f.mv=null;if(f.on&&f.k=='alaz'&&!f.bcd){f.bwin=180;f.bcd=480}if(f==P)buf={};snd(f.on?620:200,.25,'triangle');spark(f.x,f.y-100,STANDS[f.k].col,24)}
-if(f.mv){const M=MOVES[f.mv],k=M.fix?1:f.spd||1,m=k>1?{...M,a:Math.round(M.a/k),b:Math.round(M.b/k),end:Math.round(M.end/k)}:M,t=++f.f-m.a,more=f.amp&&f.mv=='barrage'?24:0,b=m.b+more;
-if(h.amp&&!f.amp&&f.en>=100){
-if(f.mv=='fire'||f.mv=='barrage'||f.mv=='smash'){amplify(f);shots.forEach(s=>{if(s.o==f)s.big=true})}
+if(f.mv){const M=MOVES[f.mv],k=M.fix?1:(f.spd||1)*(f.c.sword?f.mv=='punch'?.6:f.mv=='upper'?.82:1:1),m=k!=1?{...M,a:Math.round(M.a/k),b:Math.round(M.b/k),end:Math.round(M.end/k)}:M,t=++f.f-m.a,more=f.mv=='barrage'?24*(f.ac||0):0,b=m.b+more;
+if(h.amp&&f.en>=100&&(!f.amp||f.k=='golge'&&f.mv=='barrage'&&f.ac<3&&f.f<b)){
+if(f.mv=='fire'||f.mv=='barrage'||f.mv=='smash'){amplify(f);f.ac=(f.ac||0)+1;if(f.mv=='barrage'&&f.ac>1)say(f,'VURURURURURUR!!!');shots.forEach(s=>{if(s.o==f)s.big=true})}
 else if(f.done&&!M.fix&&f.mv!='super'&&f.mv!='air'){amplify(f);start(f,'upper');f.amp=true;return}}
 f.tgt=f.f<b+4?m.p:air?'jump':f.crouch?'crouch':'idle';
 if(f.f<b+4){if(f.c.hook&&f.mv=='punch')f.tgt=f.f<3?'block':f.side?'hookF':'hookB';else if(f.c.hook&&f.mv=='kick')f.tgt=f.side?'roundF':'roundB';else if(f.c.sword&&(f.mv=='punch'||f.mv=='upper'))f.tgt=f.mv=='punch'?'punch':f.f<m.a?'crouch':'upper';else if(f.mv=='doorkick')f.tgt=f.f<m.a?'chamber':'push'}
@@ -373,15 +376,17 @@ else if(!f.done){f.tgt='punch';spark(hx,hy,'#ffe14a',3);f.x=clamp(f.x+f.face*16,
 if(d>-20&&d<100&&Math.abs(o.y-f.y)<90&&!o.down&&o.hp>0&&o.mv!='rage'&&o.mv!='oath'){f.done=true;f.f=40;o.mv=null;o.dash=o.stun=o.combo=0;o.block=o.crouch=false;o.launched=true;o.y=Math.min(o.y,-1);o.vy=-10;o.vx=f.face*9;o.jug=9;direct(o,f,20);spark(o.x,o.y-120,'#ffe14a',30);freeze=14;shake=16;snd(60,.4,'sawtooth')}
 else if(f.f>=34){f.mv=null;f.daze=30;say(f,'SERSEM!')}}
 else{f.tgt='punch';if(f.f>=58)f.mv=null}}
-else if(f.mv=='parry'){if(f.f>=m.end){f.daze=31;f.cd=f.daze+300;f.say='SERSEM!';f.sayT=30}}
+else if(f.mv=='parry'){if(f.f>=m.end){f.daze=73;f.cd=f.daze+300;f.say='SERSEM!';f.sayT=30}}
 else if(f.mv=='counter'){if(!(f.f%8))spark(f.x+f.face*30,-120,'#ffe08a',3);if(f.f>=m.end){f.daze=31;f.say='SERSEM!';f.sayT=30}}
 else if(f.mv=='fire'){if(!t){shots.push(mkShot(f));snd(500,.3,'sawtooth')}}
-else if(f.mv=='barrage'){if(t>=0&&f.f<b&&t%5==0){snd(150,.05,'square');strike(f,o,m,f.amp&&f.f>=b-5)}}
+else if(f.mv=='barrage'){if(t>=0&&f.f<b&&t%5==0){snd(150,.05,'square');strike(f,o,m,f.amp&&f.ac<2&&f.f>=b-5)}}
 else if(f.mv=='super'){if(t>=0&&f.f<b){f.tgt=['punch','kick','upper','punch'][t/8|0];if(Math.abs(o.x-f.x)>75)f.x=clamp(f.x+f.face*9,45,855);if(t%8==3)strike(f,o,m,t>24)}}
 else if(t>=0&&f.f<b&&!f.done)strike(f,o,m);
 const can=f.done&&f.combo<7&&(f.mv=='punch'||f.mv=='kick');
 if(can&&h.fire&&!f.cd&&!f.c.sword){start(f,'fire');f.cd=90}
 else if(can&&(h.punch||h.kick))start(f,pick(f,h,i.down));
+// 2+ güçlendirilmiş baraj isabet edince ikisi aynı anda serbest kalır ve birbirinden ayrılır
+else if(f.mv=='barrage'&&f.ac>1&&f.done&&f.f>b){f.mv=null;if(o.hp>0){o.stun=0;o.vx=f.face*14;f.vx=-f.face*10}}
 else if(f.f>=m.end+more-(f.amp&&f.mv=='upper'?10:0)){if(f.k=='golge'&&spiritMv(f)&&!f.done&&(f.sp-=3.3*SEC)<=0)spEmpty(f);f.mv=null}
 return}
 f.face=o.x>f.x?1:-1;
@@ -391,7 +396,7 @@ f.block=!air&&!!i.block;f.crouch=!air&&!!i.down;
 if(h.stand&&f.c.mask&&!f.form&&f.en>=300&&!air){f.en=0;spent(f);start(f,'counter');snd(900,.3,'triangle')}
 else if(h.amp&&f.c.sword&&!f.buff&&f.en>=100&&!air){f.en-=100;spent(f);f.buff=240;snd(700,.5,'triangle');spark(f.x+f.face*40,-150,'#ffb02a',30)}
 else if(h.super&&f.c.mask&&f.form&&f.en>=300&&!air){f.en-=300;spent(f);start(f,'impale');freeze=40;snd(900,.6,'sawtooth')}
-else if(h.super&&f.en>=300&&!air){f.en=0;spent(f);start(f,'super');freeze=50;snd(900,.6,'sawtooth')}
+else if(h.super&&!f.c.sword&&f.en>=300&&!air){f.en=0;spent(f);start(f,'super');freeze=50;snd(900,.6,'sawtooth')}
 else if(h.fire&&!f.cd&&!air){start(f,f.c.sword?'parry':'fire');f.cd=f.c.sword?300:90}
 else if(h.punch||h.kick)start(f,air?'air':pick(f,h,f.crouch));
 else if(air)f.tgt='jump';
@@ -417,13 +422,16 @@ alaz:[
 ['SÜPER: 3 barlık büyük saldırı',()=>P.mv=='super','e'],
 ['Pasif: ruhu çağırınca 3 sn boyunca vuruşların rakibin güç barını yakar (8 sn’de bir). Yanık barı harcayan hasar alır.',0,'i']],
 golge:[
-['Gölge isabetli ve hazırlıksız yakalayan vuruşlarla oynanır. Fiziksel vuruşları zayıftır: art arda en fazla 4 yumruk, 3 tekme. Menzilli saldırısı yoktur.',0,'i'],
+['Gölge zamanlamayla oynanır. Fiziksel vuruşları zayıftır: art arda en fazla 4 yumruk, 3 tekme. Menzilli saldırısı yoktur.',0,'i'],
 ['Kuklaya YUMRUK vur',hitBy('punch')],
 ['RUH: ruhunu çağır. Süresi bitene kadar kapatamazsın.',()=>P.on,'s'],
 ['YUMRUK barajını isabet ettir: her yumruk süreyi 0,5 sn uzatır',hitBy('barrage'),'s'],
 ['Ruh TEKMESİ isabet ettir: süreyi 1 sn uzatır',hitBy('smash'),'s'],
-['Dikkat: ruh saldırısı ıskalarsan 3,3 sn kaybedersin. Bar doluyken daha sert, %20 altında daha zayıf vurursun.',0,'i'],
-['Ruh süresi bitince 6,5 sn geri çağıramazsın. O sırada savunmada kal.',0,'i']],
+['Baraj sürerken GÜÇ: güçlenir (1 bar)',()=>P.mv=='barrage'&&P.ac>0,'se'],
+['Baraj sürerken GÜÇ’e 2 kez bas (3’e kadar, her basış 1 bar)',()=>P.mv=='barrage'&&P.ac>1,'se'],
+['2. güçlendirmeden sonra güç barı dolmaz, kombo açılmaz; baraj bitince ikiniz ayrılırsınız.',0,'i'],
+['Ruh barı doluyken ruh hasarı %85 artar, bar azaldıkça düşer. Iskalarsan 3,3 sn kaybedersin.',0,'i'],
+['Ruh süresi bitince 14 can kazanırsın ama 6,5 sn geri çağıramazsın.',0,'i']],
 monarch:[
 ['Monarch güç zehirlenmesi formunu açmak için oynanır. Art arda en fazla 2 tekme atar.',0,'i'],
 ['Kuklaya YUMRUK vur',hitBy('punch')],
@@ -432,10 +440,12 @@ monarch:[
 ['Formdasın: daha hızlısın ve hasar almazsan can yenilersin.',0,'i'],
 ['SÜPER (3 bar): bloklanamayan yumruğu isabet ettir. Iskalarsan açıkta kalırsın.',hitBy('impale'),'e']],
 yohan:[
-['Yohan mesafeyi koruyarak oynanır. Kılıcı uzağa yetişir.',0,'i'],
+['Yohan mesafeyi koruyarak oynanır. Kılıcını yatay savurur ve uzağa yetişir. Ruhu ve süper saldırısı yoktur.',0,'i'],
 ['Uzaktan YUMRUK (kılıç) isabet ettir',hitBy('punch')],
+['▼ + YUMRUK: kılıcı yerden yukarı süpürür',hitBy('upper')],
 ['TEKME: rakibi uzağa gönderir',hitBy('doorkick')],
-['PARRY: kukla vururken savuştur. Ateş topunu savuşturamaz.',()=>P.pok>0,'ac'],
+['PARRY: kukla vururken savuştur (1,4 sn sürer). Ateş topunu savuşturamaz.',()=>P.pok>0,'ac'],
+['Boşa giden parry 1,2 sn sersemletir. Bekleme 5 sn; başarılı parry 5 can verir.',0,'i'],
 ['Komboda değilken GÜÇ: kılıcını parlat (1 bar)',()=>P.buff>0,'e'],
 ['Canın 20’nin altına inerse küçük bir ihtimalle yemin edersin: güçlenirsin ama 12,5 sn içinde rakibi yenmelisin.',0,'i']]};
 let tut=null;
@@ -457,7 +467,7 @@ const d=Math.abs(P.x-E.x);if(d>90)i[P.x>E.x?'right':'left']=1;else if(!E.mv&&fra
 function ai(){if(inTut())return tutDummy();const i={hit:{}};if(diff<0&&dummy<2){if(dummy)i.block=1;return i}const L=diff<0?1:diff;const d=Math.abs(P.x-E.x),to=P.x>E.x?'right':'left';
 if(--aiT<=0){aiT=[36,22,12][L]+rnd()*14|0;fresh=true;const r=rnd();
 plan=d>240?(r<.25?'fire':r<.35?'up':'come'):d>115?(r<.65?'come':r<.75?'fire':r<.85?'up':'wait'):(r<.3?'punch':r<.52?'kick':r<.63?'upper':r<.74?'sweep':r<.88?'block':'back');
-if(E.en>=300&&d<220&&r<.6)plan='super';
+if(!E.c.sword&&E.en>=300&&d<220&&r<.6)plan='super';
 if(rnd()<.05*(L+1)&&!E.on&&E.sp>60)i.hit.stand=1}
 if(E.mv&&E.done&&rnd()<.05*L)i.hit[rnd()<.25?'amp':rnd()<.6?'punch':'kick']=1;
 if(P.mv&&P.f==2&&d<(P.on?195:135)&&rnd()<[.1,.35,.6][L]){plan=P.mv=='sweep'?'low':'block';aiT=20}
@@ -494,7 +504,7 @@ if(over<100&&win&&!win.mv&&!win.y&&!win.down&&!win.stun&&!win.launched)win.tgt='
 if(!--over){if(P.wins>1||E.wins>1){result()}else{round++;newRound()}}}
 lerpPoses()}
 function lerpPoses(){for(const f of[P,E]){f.pose=mix(f.pose,POSE[f.tgt],.38);
-const s=f.mv=='barrage'&&f.f>=8?(f.f>>2&1?'punch':'cast'):f.mv=='smash'?(f.f<16?'block':'upper'):f.mv=='super'?f.tgt:f.tgt=='hit'||f.tgt=='down'?'hit':'idle';
+const s=f.bye?'pat':f.mv=='barrage'&&f.f>=8?(f.f>>2&1?'punch':'cast'):f.mv=='smash'?(f.f<16?'block':'upper'):f.mv=='super'?f.tgt:f.tgt=='hit'||f.tgt=='down'?'hit':'idle';
 f.sPose=mix(f.sPose,POSE[s],.45)}}
 function text(t,X,Y,s,c,a='center'){hx.font=`italic 900 ${s}px system-ui,sans-serif`;hx.textAlign=a;hx.lineJoin='round';hx.lineWidth=s/6;hx.strokeStyle='#000';hx.strokeText(t,X,Y);hx.fillStyle=c;hx.fillText(t,X,Y)}
 function hud(sup){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,CW,CH);const bw=CW/2-36;
@@ -508,7 +518,7 @@ if(f.on)text(STANDS[f.k].name,ex,76,11,col,al);
 if(f.show&&f.combo>1){text(f.combo+' VURUŞ',ex,110,24,col,al);text(Math.round(f.dmg)+' HASAR',ex,128,13,'#fff',al)}
 if(f.amt)text('GÜÇLENDİ!',ex,150,18,'#35e08a',al);
 if(f.form&&f.c.mask)text('GÜÇ ZEHİRLENMESİ',ex,76,11,'#ff4a5a',al);if(f.deadline)text(Math.ceil(f.deadline/60)+' sn',ex,172,24,'#ffb02a',al);
-if(f.sayT){const v=new THREE.Vector3(f.x-450,232-f.y,0).project(cam);text(f.say,clamp((v.x+1)*CW/2,100,CW-100),clamp((1-v.y)*CH/2,190,CH*.7),15,'#fff')}});
+if(f.sayT){const v=new THREE.Vector3(f.x-450-(f.bye?f.face*55:0),(f.bye?262:232)-f.y,0).project(cam);text(f.say,clamp((v.x+1)*CW/2,100,CW-100),clamp((1-v.y)*CH/2,190,CH*.7),15,'#fff')}});
 text(diff<0?'∞':Math.ceil(timer/60),CW/2,30,22,'#fff');
 const t=sup?(sup.mv=='rage'?'GÜÇ ZEHİRLENMESİ!':sup.mv=='oath'?'':'SÜPER SALDIRI!'):intro>30?(diff<0?'ANTRENMAN':'RAUNT '+round):intro?'DÖVÜŞ!':over?msg:'';
 if(t)text(t,CW/2,Math.max(185,CH*.26),Math.min(46,CW/10),'#ff9a2a')}
@@ -521,10 +531,10 @@ for(const q of f.rig)q.open+=((['punch','upper','barrage','impale'].includes(f.m
 for(const m of r.mats)m.emissive.set(f.flash?'#999999':f.form&&f.c.mask?(frame&8?'#661010':'#330808'):f.amt>40?'#554400':'#000000');
 if(r.mask)r.mask.visible=!f.form;if(f.c.mask){if(!r.fist)r.fist=mesh(SPH,glow('#ffe14a',.85),r.g,0,0,0,17);r.fist.visible=f.mv=='impale';r.fist.position.set(f.pose[8],-f.pose[9],14)}if(r.aura)r.aura.visible=f.form;if(r.w)r.w.visible=!f.planted;for(const b of r.blades)b[5].visible=b[6]?f.mv=='kick'||f.mv=='sweep'||f.mv=='air':!!f.mv||f.form;
 if(r.blade){r.blade.emissive.set(f.buff||f.form?'#ff8a00':'#000000');r.beam.visible=f.buff>200;for(const a of r.hands)a.visible=f.form}
-r.g.visible=state!='select'||f==P;g.g.visible=r.g.visible&&!f.c.solo&&(f.on||f.mv=='super'||state=='select')&&!(f.on&&f.sp<smax(f)*.2&&frame&8);g.g.scale.setScalar(1.3);
-place(g,f.sPose,x+f.face*(atk?50:-60),30-f.y+Math.sin(frame/18)*7,atk?8:-70,f.face);
+r.g.visible=state!='select'||f==P;g.g.visible=r.g.visible&&!f.c.solo&&(f.on||f.bye||f.mv=='super'||state=='select')&&!(f.on&&f.sp<smax(f)*.2&&frame&8);g.g.scale.setScalar(1.3);
+if(f.bye){const q=[...f.sPose];q[8]+=Math.sin(frame/6)*5;q[9]+=Math.sin(frame/6)*12;place(g,q,x-f.face*56,-f.y-4,-14,f.face)}else place(g,f.sPose,x+f.face*(atk?50:-60),30-f.y+Math.sin(frame/18)*7,atk?8:-70,f.face);
 if(state=='select'){if(f==P)f.pose=mix(f.pose,POSE[f.tgt],.2);r.g.rotation.y=g.g.rotation.y=-.8+Math.sin(frame/80)*.4}
-for(const s of g.fists){s.visible=f.mv=='barrage'&&f.f>=8&&f.f<(f.amp?64:40);s.position.set(40+rnd()*80,60+rnd()*90,(rnd()-.5)*70)}}
+for(const s of g.fists){s.visible=f.mv=='barrage'&&f.f>=8&&f.f<40+24*(f.ac||0);s.position.set(40+rnd()*80,60+rnd()*90,(rnd()-.5)*70)}}
 for(const s of shots){s.s.position.set(s.x-450,108,0);s.s.scale.setScalar(s.big?2.2:1)}
 flames.forEach((m,i)=>m.scale.y=60+Math.sin(frame/4+i*2)*12);
 for(let i=1;i<600;i+=3)ep[i]=(ep[i]+MAPS[map].rise+600)%600;eg.attributes.position.needsUpdate=true;
@@ -536,7 +546,7 @@ const tall=CW<CH;
 if(state=='select'){const x=tall?0:140;cam.position.set(x+Math.sin(frame/90)*30,150,520);cam.lookAt(x,tall?30:80,0)}
 else if(state=='home'){const a=Math.sin(frame/260)*.5,d=tall?1400:820;cam.position.set(Math.sin(a)*d,230,Math.cos(a)*d);cam.lookAt(0,80,0)}
 shake*=.86;R.render(scene,cam);if(state=='play'||state=='pause')hud(sup);else hx.clearRect(0,0,CW*DPR,CH*DPR);
-const me=net=='guest'?E:P;sb.style.background=me.en>=300?'#ff7a1a':'';gb.style.background=me.en>=100?'#1f9a60':'';rb.style.background=me.on||me.c.mask&&!me.form&&me.en>=300?'#ff7a1a':''}
+const me=net=='guest'?E:P;sb.style.background=me.en>=300?'#ff7a1a':'';sb.style.visibility=me.c.sword?'hidden':'';gb.style.background=me.en>=100?'#1f9a60':'';rb.style.background=me.on||me.c.mask&&!me.form&&me.en>=300?'#ff7a1a':''}
 const tap={};
 function press(k,v){if(v&&!held[k]){buf[k]=10;cnt[k]=(cnt[k]||0)+1;if(k=='left'||k=='right'){const t=performance.now();if(t-tap[k]<300){buf['d'+k]=8;cnt['d'+k]=(cnt['d'+k]||0)+1;tap[k]=0}else tap[k]=t}}held[k]=v;if(net=='guest'&&room)room.presence({in:{h:Object.keys(held).filter(k=>held[k]),n:{...cnt}}})}
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
@@ -555,7 +565,7 @@ const keyOf=e=>KEYS[e.key]||KEYS[e.key.toLowerCase()];
 onkeydown=e=>{if(waitKey&&state=='keys'){bindKey(e);return}if(e.target.tagName=='INPUT')return;const k=keyOf(e);if(k){e.preventDefault();press(k,true)}};
 onkeyup=e=>{const k=keyOf(e);if(k)press(k,false)};
 oncontextmenu=e=>e.preventDefault();
-const F=['x','y','face','hp','en','sp','on','tgt','mv','f','form','buff','deadline','flash','amt','combo','dmg','show','wins','say','sayT','done','side','burn'];
+const F=['x','y','face','hp','en','sp','on','tgt','mv','f','form','buff','deadline','flash','amt','combo','dmg','show','wins','say','sayT','done','side','ac','burn','bye'];
 function sendState(){const pack=f=>F.map(k=>typeof f[k]=='number'?Math.round(f[k]):f[k]).concat(f.planted?1:0);
 room.presence({vs:opp,st:{n:++seq,s:state,m:map,c:[P.k,E.k],r:round,t:timer,i:intro,o:over,g:msg,p:[pack(P),pack(E)],sh:shots.map(q=>[Math.round(q.x),q.d,q.big?1:0,q.o==P?0:1]),fx:fxQ.splice(0)}})}
 function applyState(s){if(!CHARS[s.c?.[0]]||!CHARS[s.c?.[1]]||!MAPS[s.m])return;
@@ -597,7 +607,7 @@ function maps(){setup();show('vs','<h2>HARİTA SEÇ</h2><div class="grid two">'+
 function vs(){setup();show('vs',`<h1>${P.c.name} <small>VS</small> ${E.c.name}</h1><p>Zorluk seç</p>`+btn('d:0','Kolay')+btn('d:1','Normal')+btn('d:2','Zor')+btn('maps','Geri'))}
 const pause=()=>net?show('pause','<h2>ONLINE</h2>'+btn('resume','Devam et','big')+btn('home','Oyundan çık')):show('pause','<h2>DURAKLATILDI</h2>'+btn('resume','Devam et','big')+(mode=='tut'?btn('skip','Adımı geç'):diff<0?btn('dummy','Kukla: '+['Duruyor','Blokluyor','Saldırıyor'][dummy]):'')+btn('help','Hamle listesi')+btn('sel','Karakter seç')+btn('home','Ana menü'));
 const result=()=>{const me=net=='guest'?E:P;show('over',`<h1>${me.wins>1?'KAZANDIN':'KAYBETTİN'}</h1><p>${(P.wins>1?P:E).c.name} kazandı</p>`+(net=='guest'?'<p>Rövanşı rakibin başlatır.</p>':btn('again','Rövanş','big'))+(net?'':btn('sel','Karakter seç'))+btn('home','Ana menü'))};
-const HELP='<h2>HAMLELER</h2><p>Yön tuşuna çift dokun: dash<br>MONARCH: MASKE (3 bar) 1,4 sn kollarını açar; o sırada vurulursan dönüşür, vurulmazsa 0,5 sn sersemler. Formda SÜPER 3 bar: bloklanamayan 20 hasarlık yumruk, ıskalarsa 0,5 sn sersemler<br>YOHAN: PARRY (5 sn bekleme) 1,4 sn sürer, boşa giderse 0,5 sn sersemler; komboda değilken GÜÇ kılıcı parlatır (1 bar)<br>▼ + Yumruk: aparkat<br>▼ + Tekme: süpürme (▼ + Blok ile savunulur)<br>ATEŞ: ateş topu<br>RUH: ruh savaşçını çağır<br>GÜÇ: hamle sırasında bas (1 bar)<br>SÜPER: 3 bar<br>Kombo: Yumruk, Yumruk, Tekme, GÜÇ, Yumruk, ATEŞ</p>';
+const HELP='<h2>HAMLELER</h2><p>Yön tuşuna çift dokun: dash<br>MONARCH: MASKE (3 bar) 1,4 sn kollarını açar; o sırada vurulursan dönüşür, vurulmazsa 0,5 sn sersemler. Formda SÜPER 3 bar: bloklanamayan 20 hasarlık yumruk, ıskalarsa 0,5 sn sersemler<br>YOHAN: PARRY (5 sn bekleme) 1,4 sn sürer, boşa giderse 1,2 sn sersemler; süper saldırısı yoktur; komboda değilken GÜÇ kılıcı parlatır (1 bar)<br>GÖLGE: ruh barajında GÜÇ’e 3 kez basılabilir; 2. basıştan sonra güç barı dolmaz ve kombo açılmaz<br>▼ + Yumruk: aparkat<br>▼ + Tekme: süpürme (▼ + Blok ile savunulur)<br>ATEŞ: ateş topu<br>RUH: ruh savaşçını çağır<br>GÜÇ: hamle sırasında bas (1 bar)<br>SÜPER: 3 bar<br>Kombo: Yumruk, Yumruk, Tekme, GÜÇ, Yumruk, ATEŞ</p>';
 menu.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;
 try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(x){}
 const[a,v]=el.dataset.a.split(':');snd(520,.08,'triangle');
